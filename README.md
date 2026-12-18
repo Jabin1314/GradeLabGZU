@@ -1,2 +1,66 @@
-# GradeLabGZU
-A C-based student grade management course project. It supports entering and querying grades on Windows desktops and mobile devices on a local area network, dynamically adding subjects, and viewing the top 30 students by total score as well as the score distribution for each subject. 
+# 广州大学学生成绩管理系统
+
+## 手机局域网入口
+
+1. 把旧版的 guangzhou_demo.csv 放进新版目录，以继续使用同一份成绩数据。首次运行时会从 500 条模拟成绩创建工作副本。
+2. 电脑安装 Python 3 并加入 PATH，然后双击 启动手机端.bat。窗口会显示可供手机访问的网址和本次启动的访问码。
+3. 让手机与电脑连接同一可信 Wi-Fi。用手机浏览器打开窗口中的网址，输入访问码。无线网卡有多个地址时，选 Wi-Fi 对应的 IPv4 地址。若 Windows 询问防火墙权限，选择允许专用网络访问。电脑服务窗口需要保持打开。
+
+手机可以查看总分前 30 名、查询或增删学生、逐科编辑成绩、纵向添加科目及查看课程统计。Agent 报告由电脑端 Ollama 提供。用新的访问码可在服务重启后重新连接。
+
+电脑和手机共用 CSV。两端同时提出修改时，数据版本过期的操作会收到更新提示。手机端刷新后可以重试，Windows 界面可在重新打开文件后继续录入。
+
+手机端使用局域网 HTTP，访问码用于控制进入应用。该入口适用于可信局域网内的演示，数据不宜通过公共 Wi-Fi 传输。手机端、Windows 图形界面、CLI 与 Agent 均包含在本包。
+
+手机前端源码位于 mobile/。mobile_server.py 提供局域网 HTTP 入口，mobile_core.c 调用项目的 C 逻辑。运行 build_gui.bat 可重新编译所有 Windows 程序。
+
+## Windows 图形界面
+
+解压后双击 打开图形界面.bat。左侧是总分前 30 名。点击学生或输入学号查询，右侧会纵向显示科目、分数和等级。
+
+1. 在右下方输入新科目名称，点击 **新增科目**。科目追加在末行，并立即保存。
+2. 点选要录入的科目，在下方输入 0–100 的整数，点击 **保存单科**。留空保存表示待录入。新增学生同样先建立学号，再逐科录入。
+3. 点击 **课程统计** 查看各科均分、等级人数和待录入人数。点击 **Agent 分析**，可以在单独的窗口中调用 Python 和本地 Ollama。
+
+初始七科满分合计 700。每新增一科，满分增加 100 分。待录入成绩暂不计入实得总分、挂科人数或该科均分。支持最多 32 门课和 1000 名学生。
+
+已有录入数据时，把原来的 guangzhou_demo.csv 放入新版目录再启动，或向 GradeLab-GUI.exe 传入原 CSV 路径。首次启动时如果没有工作副本，程序会用包内模拟样本创建一份。
+
+## 命令行备用入口
+
+Windows 下解压后双击 `run_demo.bat`。首次启动会建立 `guangzhou_demo.csv` 工作副本。内置样本包含 500 条模拟成绩，演示学号为 `GZ001` 至 `GZ500`。
+
+每次操作结束后，程序用留白和分隔线标出主菜单。课程统计先呈现人数和总分概要，再展示分科表格。
+
+| 菜单 | 展示内容 |
+| --- | --- |
+| 1 浏览前30 | 按七科总分降序显示前 30 名，同分按学号升序。最右列是总分，单科用优、良、挂标注等级 |
+| 2 查询 | 输入 `GZ001` 可逐科查看分数、完整等级与总分 453 |
+| 3 添加、4 修改、5 删除 | 操作结果保存到当前 CSV |
+| 6 统计、7 排名、8 Agent分析 | 查看各科统计、总分前 10 名和规则建议 |
+
+高数、英语、数据结构、计算机、模电、C语言、概率论每科满分 100，总分满分 700。各科 0–59 分显示挂科，60–79 分显示良好，80–100 分显示优秀。500 是初始样本人数，增删记录后按实际人数显示。
+
+## 导入实际数据
+
+准备 UTF-8 CSV，前两列固定为 id 和 school，后续列为科目名称。每行对应一个匿名学号，学校列填写广州大学。成绩填写 0–100 的整数，空字段表示待录入。下方给出初始七科表头。正式验收需要真实成绩时，请使用经授权的脱敏数据。
+
+```csv
+id,school,高数,英语,数据结构,计算机,模电,C语言,概率论
+```
+
+```powershell
+.\gradelab.exe real.csv
+```
+
+## 编译和运行 Agent
+
+```powershell
+.\build_gui.bat
+ollama pull qwen2.5:3b
+python -X utf8 ai_agent.py guangzhou_demo.csv
+```
+
+运行 Agent 前先启动 Ollama，模型默认使用 `qwen2.5:3b`。追加 `--offline` 可演示 C 工具与规则报告。Agent 发送各科均分、等级人数和总分均值等汇总指标。
+
+包中包含 C 源码、Python Agent、Windows 可执行程序、设计报告、四人贡献表和验证记录。
